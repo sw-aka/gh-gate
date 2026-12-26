@@ -1,0 +1,103 @@
+name: Release
+
+# Builds, signs and publishes the version in package.json. Start it from the Actions tab on main.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+# Each job has its own machine. "version" runs only scripts from this repository, so it may hold
+# the write token it needs to see draft releases. "build" runs dependencies' code and has neither a
+# write token nor the signing key. "sign" has both and runs nothing from the build.
+jobs:
+  version:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # to see draft releases
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sh macos/release/version.sh)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build
+        env:
+          GH_GATE_RELEASE_REPOSITORY: ${{ github.repository }}
+        run: sh macos/build.sh "$RUNNER_TEMP/build"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned
+          path: ${{ runner.temp }}/build/gh-gate.zip
+          retention-days: 1
+          if-no-files-found: error
+
+  sign:
+    needs: [version, build]
+    runs-on: macos-26
+    timeout-minutes: 15
+    # The signing secrets live in this environment, which only main may use.
+    environment: signing
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      # Again, because this job can be run again on its own.
+      - name: Check that the version is still unused
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sh macos/release/version.sh)
+          test "$version" = "$VERSION"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned
+          path: ${{ runner.temp }}/unsigned
+      - name: Unpack the unsigned app
+        run: sh macos/release/unpack.sh "$RUNNER_TEMP/unsigned/gh-gate.zip" "$RUNNER_TEMP/app"
+      # Everything but the compiled app and its icon is made again here and must be the same.
+      - name: Compare the app with this commit
+        env:
+          GH_GATE_RELEASE_REPOSITORY: ${{ github.repository }}
+        run: sh macos/release/compare.sh "$RUNNER_TEMP/app/gh-gate.app" "$RUNNER_TEMP/compare"
+      - name: Import the signing certificate
+        env:
+          GH_GATE_SIGNING_P12_BASE64: ${{ secrets.GH_GATE_SIGNING_P12_BASE64 }}
+          GH_GATE_SIGNING_P12_PASSWORD: ${{ secrets.GH_GATE_SIGNING_P12_PASSWORD }}
+        run: sh macos/release/import-signing.sh
+      - name: Sign
+        run: sh macos/release/sign.sh "$RUNNER_TEMP/app/gh-gate.app" "$VERSION" "$RUNNER_TEMP/release"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" "$RUNNER_TEMP/release/gh-gate-$VERSION.zip" "$RUNNER_TEMP/release/gh-gate-$VERSION.zip.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "gh-gate $VERSION" --generate-notes
+      - name: Remove the signing keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/gh-gate-signing.keychain-db" 2>/dev/null || true

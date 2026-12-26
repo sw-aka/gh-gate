@@ -1,0 +1,794 @@
+/* gh-gate review UI. Only what Primer CSS 22 does not ship (Box, Label, State, flash, avatar,
+   tabnav were dropped from the bundle) plus the diff table and page layout. Colors come from
+   Primer's primitives so light and dark modes both work. */
+
+:root { color-scheme: light; --gg-icon-filter: none; --gg-muted-icon-filter: invert(42%) sepia(8%) saturate(469%) hue-rotate(169deg) brightness(92%) contrast(88%); }
+:root[data-color-mode=dark] { color-scheme: dark; --gg-icon-filter: invert(0.85); --gg-muted-icon-filter: invert(62%); }
+@media (prefers-color-scheme: dark) {
+  :root[data-color-mode=auto] { color-scheme: dark; --gg-icon-filter: invert(0.85); --gg-muted-icon-filter: invert(62%); }
+}
+/* gh-gate's own palette: the seal green from the app icon, a calm canvas and a card surface.
+   Primer variables carry the light and dark values so the chrome follows both modes. */
+:root { --gg-accent: #2da44e; --gg-accent-strong: #1a7f37; --gg-accent-hover: #116329; --gg-accent-soft: rgba(45, 164, 78, .12); --gg-on-accent: #ffffff;
+  --gg-canvas: var(--bgColor-muted, #f6f8fa); --gg-surface: var(--bgColor-default, #ffffff);
+  --gg-bar: rgba(255, 255, 255, .72); --gg-bar-border: rgba(31, 35, 40, .1); --gg-radius: 12px; --gg-radius-small: 8px;
+  --gg-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif;
+  --gg-appbar-height: 52px; }
+:root[data-color-mode=dark] { --gg-accent: #3fb950; --gg-accent-strong: #3fb950; --gg-accent-hover: #56d364; --gg-accent-soft: rgba(63, 185, 80, .16); --gg-on-accent: #04260f;
+  --gg-canvas: var(--bgColor-inset, #010409); --gg-bar: rgba(13, 17, 23, .72); --gg-bar-border: rgba(240, 246, 252, .1); }
+@media (prefers-color-scheme: dark) {
+  :root[data-color-mode=auto] { --gg-accent: #3fb950; --gg-accent-strong: #3fb950; --gg-accent-hover: #56d364; --gg-accent-soft: rgba(63, 185, 80, .16); --gg-on-accent: #04260f;
+    --gg-canvas: var(--bgColor-inset, #010409); --gg-bar: rgba(13, 17, 23, .72); --gg-bar-border: rgba(240, 246, 252, .1); }
+}
+html, body { background: var(--gg-canvas); }
+body { color: var(--fgColor-default); min-height: 100vh; }
+[hidden] { display: none !important; }
+
+/* gh-gate application chrome (top bar, context row, Requests, History, Settings) is at the end
+   of this file. Everything else styles the GitHub-cloned request views and keeps Primer's look. */
+.gg-skip { position: fixed; top: -100px; left: 16px; z-index: 100; padding: 8px 16px; background: var(--bgColor-default); border: 2px solid var(--fgColor-accent); border-radius: 6px; }
+.gg-skip:focus { top: 8px; }
+/* #app takes programmatic focus on navigation so screen readers land on the new view; it is not interactive, so no ring. */
+#app:focus { outline: none; }
+.gg-page { max-width: 1280px; margin: 24px auto 64px; padding: 0 32px; }
+.gg-page-heading { padding-bottom: 8px; margin-bottom: 16px; border-color: var(--borderColor-default); }
+.gg-page-heading .Subhead-heading { font-size: 24px; line-height: 30px; font-weight: 500; }
+.gg-page-heading .Subhead-description { margin-top: 4px; font-size: 14px; line-height: 21px; }
+
+/* Icons are <img> octicons (black by default); recolor with filters. */
+img.octicon { display: inline-block; vertical-align: text-bottom; flex-shrink: 0; filter: var(--gg-icon-filter); }
+img.octicon.octicon-white { filter: invert(1); }
+img.octicon.octicon-muted { filter: var(--gg-muted-icon-filter); }
+img.octicon.octicon-open { filter: invert(36%) sepia(66%) saturate(560%) hue-rotate(91deg) brightness(91%) contrast(92%); }
+img.octicon.octicon-done { filter: invert(36%) sepia(85%) saturate(2335%) hue-rotate(247deg) brightness(90%) contrast(92%); }
+img.octicon.octicon-danger { filter: invert(19%) sepia(88%) saturate(3740%) hue-rotate(347deg) brightness(87%) contrast(93%); }
+img.octicon.octicon-accent { filter: invert(27%) sepia(96%) saturate(2386%) hue-rotate(202deg) brightness(92%) contrast(93%); }
+img.octicon.octicon-attention { filter: invert(38%) sepia(77%) saturate(1500%) hue-rotate(29deg) brightness(92%) contrast(101%); }
+
+/* Box */
+.Box { background: var(--bgColor-default); border: 1px solid var(--borderColor-default); border-radius: 6px; }
+.Box-header { padding: 16px; background: var(--bgColor-muted); border: 0 solid var(--borderColor-default); border-bottom-width: 1px; }
+.Box-title { font-size: 14px; font-weight: 600; margin: 0; }
+.Box-body { padding: 16px; border-bottom: 1px solid var(--borderColor-default); }
+.Box-body:last-child { border-bottom: 0; }
+.Box-row { padding: 8px 16px; border-top: 1px solid var(--borderColor-muted); list-style: none; }
+.Box-row:first-of-type { border-top-color: transparent; }
+.Box-row:hover.Box-row--hover { background: var(--bgColor-muted); }
+.Box-row--unread { box-shadow: 2px 0 0 var(--borderColor-accent-emphasis) inset; }
+
+/* Labels and state badges */
+.Label { display: inline-block; padding: 0 7px; font-size: 12px; font-weight: 500; line-height: 18px; white-space: nowrap; border: 1px solid var(--borderColor-default); border-radius: 2em; color: var(--fgColor-muted); }
+.Label--success { color: var(--fgColor-success); border-color: var(--borderColor-success-emphasis, var(--fgColor-success)); }
+.Label--danger { color: var(--fgColor-danger); border-color: var(--fgColor-danger); }
+.Label--attention { color: var(--fgColor-attention); border-color: var(--fgColor-attention); }
+.Label--done { color: var(--fgColor-done); border-color: var(--fgColor-done); }
+.Label--accent { color: var(--fgColor-accent); border-color: var(--fgColor-accent); }
+.IssueLabel { margin: 0 4px 4px 0; }
+.State { display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; font-size: 14px; font-weight: 500; line-height: 20px; border-radius: 2em; color: var(--fgColor-onEmphasis); background: var(--bgColor-neutral-emphasis); }
+.State--open { background: var(--bgColor-success-emphasis); }
+.State--done { background: var(--bgColor-done-emphasis); }
+.State--closed { background: var(--bgColor-danger-emphasis); }
+.State--accent { background: var(--bgColor-accent-emphasis); }
+
+/* Flash banners */
+.flash { position: relative; padding: 16px; border: 1px solid var(--borderColor-accent-muted); border-radius: 6px; background: var(--bgColor-accent-muted); color: var(--fgColor-default); }
+.flash-error { background: var(--bgColor-danger-muted); border-color: var(--borderColor-danger-muted); }
+.flash-warn { background: var(--bgColor-attention-muted); border-color: var(--borderColor-attention-muted); }
+.flash-success { background: var(--bgColor-success-muted); border-color: var(--borderColor-success-muted); }
+.flash ul { padding-left: 20px; margin: 4px 0 0; }
+
+/* Avatars */
+.avatar { display: inline-block; overflow: hidden; line-height: 1; vertical-align: middle; border-radius: 50%; flex-shrink: 0; background: var(--bgColor-muted); box-shadow: 0 0 0 1px var(--borderColor-default); }
+.avatar-small { width: 20px; height: 20px; }
+.avatar-big { width: 40px; height: 40px; }
+
+/* Tabs, headings, misc */
+.tabnav { margin-bottom: 16px; border-bottom: 1px solid var(--borderColor-default); display: flex; gap: 2px; }
+.tabnav-tab { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; font-size: 14px; color: var(--fgColor-muted); background: transparent; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; margin-bottom: -1px; cursor: pointer; }
+.tabnav-tab[aria-selected="true"] { color: var(--fgColor-default); background: var(--bgColor-default); border-color: var(--borderColor-default); }
+.tabnav-tab:hover { color: var(--fgColor-default); text-decoration: none; }
+.Subhead { display: flex; flex-flow: row wrap; padding-bottom: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--borderColor-muted); }
+.Subhead-heading { flex: 1 1 auto; font-size: 24px; font-weight: 400; margin: 0; }
+.Subhead-description { flex: 1 100%; color: var(--fgColor-muted); }
+.blankslate { padding: 32px; text-align: center; color: var(--fgColor-muted); }
+.Link--primary { color: var(--fgColor-default) !important; }
+.Link--primary:hover, .Link--muted:hover { color: var(--fgColor-accent) !important; }
+.Link--muted { color: var(--fgColor-muted) !important; }
+.Header .Header-link img.octicon { filter: invert(1); }
+.Counter { display: inline-block; min-width: 20px; padding: 0 6px; font-size: 12px; font-weight: 500; line-height: 18px; text-align: center; border-radius: 2em; background: var(--bgColor-neutral-muted); }
+.btn img.octicon { vertical-align: text-bottom; }
+.btn-primary img.octicon, .State img.octicon { filter: invert(1); }
+.gg-mono { font-family: var(--fontStack-monospace); font-size: 12px; }
+.gg-pre { white-space: pre-wrap; word-break: break-word; margin: 0; font-family: var(--fontStack-monospace); font-size: 12px; }
+
+/* Range (branch) bar */
+.gg-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; min-height: 46px; margin-bottom: 24px; background: var(--bgColor-muted); border: 1px solid var(--borderColor-default); border-radius: 6px; }
+.gg-range-icon { margin-right: 8px; }
+.gg-branch-button { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; min-height: 28px; padding: 4px 8px; background: transparent; border: 0; box-shadow: none; }
+.gg-branch-button > span { overflow-wrap: anywhere; }
+.gg-branch-button .octicon { margin-left: 4px; }
+.gg-base-menu { position: relative; }
+.gg-range .SelectMenu { top: 32px; left: 0; }
+.gg-range input.form-control { width: 100%; }
+.gg-range-status { display: flex; align-items: center; gap: 6px; margin-left: 8px; }
+
+/* Main + sidebar */
+.gg-layout { display: flex; gap: 24px; align-items: flex-start; }
+.gg-main { flex: 1 1 auto; min-width: 0; }
+.gg-sidebar { flex: 0 0 calc(25% - 8px); }
+@media (max-width: 767px) { .gg-layout { flex-direction: column; } .gg-main { width: 100%; } .gg-sidebar { flex-basis: auto; width: 100%; } }
+.gg-comment { display: flex; gap: 16px; }
+.gg-comment-box { flex: 1 1 auto; min-width: 0; position: relative; }
+.gg-comment-box textarea { min-height: 252px; resize: vertical; width: 100%; font-family: var(--fontStack-monospace); font-size: 14px; line-height: 1.5; padding: 8px; }
+.gg-comment-box #gg-title { height: 32px; font-size: 14px; padding: 5px 8px; background: var(--bgColor-default); }
+.gg-title-field { margin-bottom: 16px; }
+.gg-field-label { font-size: 16px; font-weight: 600; line-height: 24px; margin-bottom: 2px; }
+.gg-editor { overflow: clip; }
+.gg-editor-header { display: flex; justify-content: space-between; align-items: center; background: var(--bgColor-muted); border-bottom: 1px solid var(--borderColor-default); min-height: 38px; border-radius: 6px 6px 0 0; }
+.gg-editor-header .tabnav { border: 0; margin: 0; flex-shrink: 0; align-self: stretch; gap: 0; }
+.gg-editor-header .tabnav-tab { padding: 8px 16px; border-top: 0; border-radius: 0; }
+.gg-editor-header .tabnav-tab[aria-selected="true"] { border-left-color: transparent; border-right-color: var(--borderColor-default); }
+.gg-markdown-toolbar { display: flex; align-items: center; padding: 0 4px; flex-wrap: wrap; justify-content: flex-end; }
+.gg-format-button { display: inline-flex; align-items: center; justify-content: center; height: 32px; width: 32px; border: 0; background: transparent; border-radius: 6px; cursor: pointer; }
+.gg-format-button:hover { background: var(--bgColor-neutral-muted); }
+.gg-format-button:disabled { opacity: .4; cursor: default; }
+.gg-format-button:nth-child(7), .gg-format-button:nth-child(10) { margin-left: 8px; }
+.gg-editor-body { padding: 8px 8px 0; }
+.gg-editor-body textarea { display: block; background: var(--bgColor-default); }
+.gg-editor-footer { display: flex; align-items: center; gap: 4px; padding: 12px 16px; font-size: 12px; }
+.gg-preview { min-height: 252px; padding: 8px; overflow-wrap: anywhere; }
+.gg-actions { margin-top: 8px; }
+.gg-actions-buttons { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.gg-actions-buttons .btn { height: 32px; }
+.gg-actions-buttons #gg-reject { margin: 0 !important; }
+.gg-approval-note { display: flex; gap: 4px; align-items: flex-start; font-size: 12px; color: var(--fgColor-muted); margin-top: 16px; }
+.gg-approval-note .octicon { margin-top: 2px; }
+.gg-save-state { min-height: 20px; margin-top: 4px; text-align: right; }
+.gg-sidebar-item { position: relative; padding: 16px 0; border-bottom: 1px solid var(--borderColor-muted); font-size: 12px; }
+.gg-sidebar-item:first-child { padding-top: 0; }
+.gg-sidebar-heading { display: flex; align-items: center; justify-content: space-between; font-weight: 600; color: var(--fgColor-muted); margin-bottom: 6px; min-height: 24px; }
+.gg-sidebar-item .SelectMenu { right: 0; left: auto; top: 24px; }
+.gg-sidebar-value { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+.gg-sidebar-item p { margin: 0; }
+.SelectMenu-item img.avatar { margin-right: 8px; }
+.gg-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; flex-shrink: 0; }
+.gg-split { position: relative; display: inline-flex; }
+.gg-split .SelectMenu { right: 0; left: auto; top: 32px; }
+.gg-split details > summary { list-style: none; }
+.gg-split details > summary::-webkit-details-marker { display: none; }
+details.details-reset > summary { list-style: none; cursor: pointer; }
+details.details-reset > summary::-webkit-details-marker { display: none; }
+
+/* Edited indicator */
+.gg-edited { position: relative; display: inline-block; margin-left: 6px; font-weight: 400; }
+.gg-edited > summary { display: inline-block; }
+.gg-edited .gg-original { position: absolute; z-index: 30; top: 22px; left: 0; width: 320px; max-height: 320px; overflow: auto; padding: 8px; background: var(--overlay-bgColor, var(--bgColor-default)); border: 1px solid var(--borderColor-default); border-radius: 6px; box-shadow: var(--shadow-floating-small); color: var(--fgColor-default); }
+.gg-sidebar .gg-edited .gg-original { left: auto; right: -40px; }
+
+/* Commits */
+.gg-commit-group { position: relative; padding: 8px 0 8px 24px; margin: 0 0 16px 16px; border-left: 2px solid var(--borderColor-muted); }
+.gg-commit-group > .gg-commit-date { display: flex; align-items: center; gap: 16px; margin: 0 0 16px -34px; color: var(--fgColor-muted); font-size: 14px; }
+/* The marker hides the line behind it. Its background is on the wrapper: the dark mode icon filter would invert it. */
+.gg-commit-marker { display: flex; background: var(--bgColor-default); }
+.gg-commit-group .Box-row { padding: 8px 16px; }
+.gg-commit-sha { padding: 4px 8px; border-radius: 6px; background: var(--bgColor-muted); }
+.gg-changes { margin-top: 24px; }
+.gg-change-summary { display: flex; align-items: center; border: 1px solid var(--borderColor-default); border-radius: 6px; min-height: 40px; margin-bottom: 16px; }
+.gg-change-summary a, .gg-change-summary > span { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--fgColor-muted); padding: 8px; }
+.gg-files-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 24px 0 12px; }
+.gg-files-toolbar p { margin: 0; }
+.gg-diff-layout { display: inline-flex; padding: 2px; border-radius: 6px; background: var(--bgColor-neutral-muted); flex-shrink: 0; }
+.gg-diff-layout button { font-size: 12px; padding: 3px 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; cursor: pointer; color: var(--fgColor-default); }
+.gg-diff-layout button[aria-pressed="true"] { background: var(--bgColor-default); border-color: var(--borderColor-default); }
+
+/* Files changed: diff table */
+.gg-file { margin-bottom: 16px; }
+.gg-file-header { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 16px; background: var(--bgColor-muted); border-bottom: 1px solid var(--borderColor-default); border-radius: 6px 6px 0 0; position: sticky; top: 0; z-index: 2; }
+.gg-file.is-collapsed .gg-file-header { border-bottom: 0; border-radius: 6px; }
+.gg-file-path { font-family: var(--fontStack-monospace); font-size: 12px; font-weight: 600; word-break: break-all; }
+.gg-diffstat { display: inline-flex; gap: 1px; margin-left: 4px; }
+.gg-diffstat span { display: inline-block; width: 8px; height: 8px; background: var(--bgColor-neutral-muted); border: 1px solid var(--borderColor-muted); }
+.gg-diffstat span.is-add { background: var(--bgColor-success-emphasis); }
+.gg-diffstat span.is-del { background: var(--bgColor-danger-emphasis); }
+.gg-diff-wrap { overflow-x: auto; }
+.gg-diff { width: 100%; border-collapse: collapse; font-family: var(--fontStack-monospace); font-size: 12px; line-height: 20px; }
+.gg-diff td { padding: 0 10px; vertical-align: top; }
+.gg-diff td.gg-num { width: 1%; min-width: 50px; text-align: right; color: var(--fgColor-muted); user-select: none; white-space: nowrap; }
+.gg-diff td.gg-code { white-space: pre-wrap; overflow-wrap: anywhere; position: relative; padding-left: 22px; } /* wrap, so code pushed far right by whitespace is still visible */
+.gg-diff td.gg-code::before { position: absolute; left: 8px; content: attr(data-marker); }
+.gg-diff tr.is-add td.gg-code { background: var(--diffBlob-additionLine-bgColor); }
+.gg-diff tr.is-add td.gg-num { background: var(--diffBlob-additionNum-bgColor); }
+.gg-diff tr.is-del td.gg-code { background: var(--diffBlob-deletionLine-bgColor); }
+.gg-diff tr.is-del td.gg-num { background: var(--diffBlob-deletionNum-bgColor); }
+.gg-diff tr.is-hunk td { background: var(--diffBlob-hunkLine-bgColor); color: var(--diffBlob-hunkLine-fgColor, var(--fgColor-muted)); padding-top: 4px; padding-bottom: 4px; }
+.gg-diff tr.is-hunk td.gg-num { background: var(--diffBlob-hunkNum-bgColor-rest); }
+.gg-diff tr.is-meta td.gg-code { color: var(--fgColor-muted); font-style: italic; }
+.gg-diff--split { table-layout: fixed; }
+.gg-diff--split col.gg-split-number { width: 40px; }
+.gg-diff--split col.gg-split-code { width: calc(50% - 40px); }
+.gg-diff--split td.gg-num { width: auto; min-width: 0; padding: 0 8px; }
+.gg-diff--split td.gg-code { width: auto; }
+.gg-diff--split .is-add.gg-code { background: var(--diffBlob-additionLine-bgColor); }
+.gg-diff--split .is-add.gg-num { background: var(--diffBlob-additionNum-bgColor); }
+.gg-diff--split .is-del.gg-code { background: var(--diffBlob-deletionLine-bgColor); }
+.gg-diff--split .is-del.gg-num { background: var(--diffBlob-deletionNum-bgColor); }
+.gg-diff--split td.is-empty { background: var(--bgColor-muted); }
+.gg-diff--split td.gg-code:nth-child(2) { border-right: 1px solid var(--borderColor-default); }
+.gg-agent-panel { margin-top: 24px; }
+.gg-agent-panel > summary { cursor: pointer; border-bottom: 0; border-radius: 6px; }
+.gg-agent-panel[open] > summary { border-bottom: 1px solid var(--borderColor-default); border-radius: 6px 6px 0 0; }
+
+@media (max-width: 1011px) {
+  .gg-page { padding: 0 24px; }
+  .gg-markdown-toolbar .gg-format-button:nth-child(n+7) { display: none; }
+  .gg-sidebar { flex-basis: 240px; }
+}
+@media (max-width: 767px) {
+  .gg-page { padding: 0 16px; margin-top: 16px; }
+  #header-status { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  #header-status .Label { white-space: normal; }
+  .gg-layout { gap: 24px; }
+  .gg-sidebar { flex-basis: auto; }
+  .gg-range { padding: 8px; gap: 4px; }
+  .gg-range-icon { display: none !important; }
+  .gg-range-status { flex-basis: 100%; margin: 4px; font-size: 12px; }
+  .gg-comment { gap: 0; }
+  .gg-markdown-toolbar .gg-format-button:nth-child(n+4) { display: none; }
+  .gg-editor-header .tabnav-tab { padding: 8px 12px; }
+  .gg-change-summary { font-size: 12px; }
+  .gg-file-header { padding: 6px 8px; gap: 4px; }
+  .gg-files-toolbar { gap: 8px; align-items: flex-start; }
+  .gg-base-menu .SelectMenu-modal { max-width: calc(100vw - 48px); }
+  .gg-kv { grid-template-columns: 1fr; gap: 4px; }
+}
+
+/* Agent request panel */
+.gg-kv { display: grid; grid-template-columns: 140px 1fr; gap: 6px 16px; font-size: 13px; }
+.gg-kv dt { color: var(--fgColor-muted); font-weight: 600; }
+.gg-kv dd { margin: 0; min-width: 0; word-break: break-word; }
+.gg-env { width: 100%; font-family: var(--fontStack-monospace); font-size: 12px; border-collapse: collapse; }
+.gg-env td { padding: 2px 8px 2px 0; vertical-align: top; word-break: break-all; }
+.gg-env td:first-child { color: var(--fgColor-muted); white-space: nowrap; }
+
+/* Hidden Unicode characters made visible in diffs. */
+.gg-hidden-char { color: var(--fgColor-danger); background: var(--bgColor-danger-muted); border-radius: 3px; padding: 0 2px; font-size: 85%; }
+/* Agent or GitHub names (ui/names.js): each is its own bidi run, so right-to-left letters cannot reorder the arrows or names around it. */
+.gg-name { unicode-bidi: isolate; }
+/* Identifiers (paths, refs, branches) read left to right even when they start with a right-to-left letter; free text keeps dir=auto. */
+.gg-name[dir="ltr"] { direction: ltr; }
+
+/* Typed operation reviews share GitHub's issue shell and comparison components. */
+.gg-request-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.gg-request-search { flex: 1 1 280px; min-width: 0; }
+.gg-operation-field { margin-bottom: 16px; }
+.gg-operation-field:last-child { margin-bottom: 0; }
+.gg-operation-field-label { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; font-weight: 600; }
+.gg-operation-field-label label { display: flex; align-items: center; gap: 8px; }
+/* A long one-line option value, wrapped in full under its (narrow) input. */
+.gg-full-value { font-family: var(--fontStack-monospace, ui-monospace, monospace); color: var(--fgColor-muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+.gg-operation-title input[type=text] { font-size: 20px; }
+.gg-operation-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.gg-operation-actions .btn, .gg-recovery .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.gg-operation-sidebar { flex: 0 0 280px; min-width: 0; }
+.gg-value-label { display: none; }
+.gg-table-scroll { overflow-x: auto; }
+.gg-review-table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+.gg-review-table th, .gg-review-table td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--borderColor-muted); overflow-wrap: anywhere; }
+.gg-review-table th:first-child { width: 24%; }
+.gg-review-table thead { background: var(--bgColor-muted); }
+.gg-review-table .gg-after { background: var(--bgColor-success-muted, #dafbe1); }
+/* Words of the page itself (None, empty, Yes), and one box per entry of a list: "a, b" and a, b must not look the same. */
+.gg-value-word { font-style: italic; color: var(--fgColor-muted); }
+.gg-value-item { padding: 0 4px; border: 1px solid var(--borderColor-muted); border-radius: 4px; overflow-wrap: anywhere; }
+.gg-value-preview { max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Text fields use the same full-width file cards and diff tables as code. */
+.gg-text-diff:last-child { margin-bottom: 0; }
+.gg-text-diff-header { position: static; flex-wrap: wrap; }
+.gg-text-diff .gg-diff-wrap { max-height: 560px; overflow: auto; }
+.gg-text-diff .gg-diff th { padding: 6px 10px; text-align: left; background: var(--bgColor-muted); border-bottom: 1px solid var(--borderColor-muted); font-family: var(--fontStack-system); font-size: 12px; }
+.gg-text-diff .gg-diff th + th { border-left: 1px solid var(--borderColor-muted); }
+.gg-text-diff .is-hunk .btn-link { font: inherit; text-align: left; }
+.gg-ref-comparison { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.gg-ref-comparison code { overflow-wrap: anywhere; }
+.gg-stack-layer { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--borderColor-muted); }
+.gg-stack-layer:last-child { border-bottom: none; }
+.gg-stack-number { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--borderColor-default); border-radius: 50%; color: var(--fgColor-muted); flex-shrink: 0; }
+.gg-execution-step { display: flex; gap: 10px; align-items: baseline; padding: 10px 0; }
+.gg-execution-step.is-failed { color: var(--fgColor-danger); }
+.gg-execution-step.is-done { color: var(--fgColor-success); }
+.gg-option-picker .Box { max-height: 240px; overflow: auto; margin-top: 6px; }
+.gg-option { display: flex; align-items: center; gap: 8px; padding: 7px 4px; border-bottom: 1px solid var(--borderColor-muted); cursor: pointer; }
+.gg-asset { display: flex; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--borderColor-muted); }
+.gg-hash { display: block; font-size: 11px; overflow-wrap: anywhere; margin-top: 4px; }
+[data-color-mode=dark] .gg-review-table .gg-after { background: var(--bgColor-success-muted, #12261e); }
+@media (max-width: 767px) {
+  .gg-operation-sidebar { flex-basis: auto; width: 100%; }
+  .gg-request-filters select { flex: 1 1 120px; max-width: 100%; }
+  .gg-review-table th, .gg-review-table td { padding: 8px 6px; }
+  .gg-ref-comparison { align-items: flex-start; flex-direction: column; }
+}
+@media (max-width: 600px) {
+  .gg-review-table thead { display: none; }
+  .gg-review-table, .gg-review-table tbody, .gg-review-table tr, .gg-review-table th, .gg-review-table td { display: block; width: 100%; }
+  .gg-review-table tr { margin-bottom: 12px; }
+  .gg-review-table .gg-current-none { display: none; }
+  .gg-review-table th:first-child { width: 100%; background: var(--bgColor-muted); }
+  .gg-review-table .gg-value-label { display: block; font-size: 11px; font-weight: 600; color: var(--fgColor-muted); margin-bottom: 4px; }
+}
+.gg-page-heading .Subhead-heading { overflow-wrap: anywhere; min-width: 0; }
+.gg-ref-comparison .branch-name { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.gg-operation-sidebar .Box-body, .gg-asset strong { overflow-wrap: anywhere; }
+
+/* Bound the issue branch plan to the main column, including unbroken GitHub IDs.
+   Keep complete values selectable; wrapping must not depend on table auto sizing. */
+.gg-issue-develop { min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
+.gg-issue-develop .gg-pre { max-width: 100%; overflow-wrap: anywhere; }
+.gg-issue-develop .gg-issue-develop-intent .gg-value-label { display: block; }
+@media (max-width: 1011px) {
+  .gg-issue-develop .gg-review-table thead { display: none; }
+  .gg-issue-develop .gg-review-table,
+  .gg-issue-develop .gg-review-table :is(tbody, tr, th, td) { display: block; width: 100%; }
+  .gg-issue-develop .gg-review-table tr { margin-bottom: 12px; }
+  .gg-issue-develop .gg-review-table th:first-child { width: 100%; background: var(--bgColor-muted); }
+  .gg-issue-develop .gg-value-label { display: block; font-size: 11px; font-weight: 600; color: var(--fgColor-muted); margin-bottom: 4px; }
+}
+
+/* Inbox context is neutral display metadata, never an identity badge. */
+.gg-inbox-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gg-inbox-group + .gg-inbox-group { border-top: 1px solid var(--borderColor-default); }
+.gg-inbox-group-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 10px 16px; background: var(--bgColor-muted); border-bottom: 1px solid var(--borderColor-muted); }
+.gg-inbox-group-heading h2 { min-width: 0; overflow-wrap: anywhere; }
+.gg-inbox-context { overflow-wrap: anywhere; }
+.gg-inbox-operation { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.gg-reaction-excerpt { padding: 12px; margin-bottom: 12px; border: 1px solid var(--borderColor-muted); border-radius: 6px; background: var(--bgColor-muted); }
+.gg-reaction-state { display: grid; grid-template-columns: minmax(0, 110px) minmax(0, 1fr); gap: 8px 16px; padding: 12px; margin: 12px 0; border: 1px solid var(--borderColor-muted); border-radius: 6px; }
+.gg-reaction-state dt { color: var(--fgColor-muted); }
+.gg-reaction-state dd { margin: 0; font-weight: 600; }
+.gg-subissue-order-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.gg-subissue-order-list { padding: 0 12px 0 36px; }
+.gg-subissue-order-item { padding: 12px 4px; border-bottom: 1px solid var(--borderColor-muted); }
+.gg-subissue-order-item:last-child { border-bottom: 0; }
+.gg-subissue-order-moved { background: var(--bgColor-accent-muted); }
+.gg-review-lifecycle { min-width: 0; overflow-wrap: anywhere; }
+.gg-review-lifecycle .gg-mono { overflow-wrap: anywhere; word-break: break-word; }
+.gg-review-lifecycle pre { max-height: 320px; overflow: auto; padding: 12px; margin: 8px 0 16px; border: 1px solid var(--borderColor-muted); border-radius: 6px; background: var(--bgColor-muted); }
+.gg-pending-review { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.gg-pending-review .gg-mono { overflow-wrap: anywhere; word-break: break-word; }
+.gg-pending-review details { min-width: 0; max-width: 100%; }
+.gg-pending-review pre { max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; padding: 12px; margin: 8px 0 16px; border: 1px solid var(--borderColor-muted); border-radius: 6px; background: var(--bgColor-muted); }
+.gg-pr-creation { min-width: 0; overflow-wrap: anywhere; }
+.gg-pr-creation .gg-mono { overflow-wrap: anywhere; word-break: break-word; }
+.gg-pr-creation-identities { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; margin: 16px 0; }
+.gg-projects-unavailable { overflow-wrap: anywhere; }
+.gg-file-review { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.gg-file-review .gg-mono { overflow-wrap: anywhere; word-break: break-word; }
+.gg-release-asset-edit { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.gg-release-asset-edit .gg-mono { overflow-wrap: anywhere; word-break: break-word; }
+.gg-branch-rename { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.gg-branch-rename .gg-mono { overflow-wrap: anywhere; word-break: break-word; }
+.gg-issue-duplicate { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.gg-issue-duplicate code { overflow-wrap: anywhere; word-break: break-word; }
+.gg-comment-pin { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.gg-comment-pin code { overflow-wrap: anywhere; word-break: break-word; }
+.gg-comment-pin pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 32rem; overflow: auto; }
+.gg-projects-unavailable .btn { max-width: 100%; white-space: normal; }
+[data-request-link]:focus-visible { outline: 2px solid var(--focus-outlineColor, var(--fgColor-accent)); outline-offset: 3px; border-radius: 2px; }
+.gg-review-navigation { margin-bottom: 16px; }
+.gg-review-navigation .btn[aria-disabled=true] { opacity: .5; cursor: default; }
+.gg-shortcut-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: var(--overlay-backdrop-bgColor, #0006); }
+.gg-shortcut-dialog { width: min(100%, 560px); max-height: calc(100dvh - 32px); overflow: auto; background: var(--bgColor-default); box-shadow: var(--shadow-floating-small); }
+.gg-shortcut-list { display: grid; grid-template-columns: 88px 1fr; gap: 12px; margin: 0; }
+.gg-shortcut-list dd { margin: 0; }
+.gg-request-filters select { min-width: 0; max-width: min(100%, 320px); text-overflow: ellipsis; }
+@media (max-width: 767px) {
+  .gg-subissue-order-columns { grid-template-columns: minmax(0, 1fr); }
+  .gg-review-navigation > [role=status] { flex-basis: 100%; order: -1; }
+  .gg-inbox-group-heading { padding: 8px; }
+  .gg-inbox-toolbar .btn { white-space: normal; }
+}
+/* The inline selection must remain visible on added/deleted and context rows. */
+.gg-inline-selected .gg-code { box-shadow: inset 3px 0 var(--borderColor-accent-emphasis, #0969da); }
+.gg-diff tr.gg-inline-selected td.gg-num { color: var(--fgColor-accent, #0969da); font-weight: 600; }
+.gg-inline-hunk { overflow-x: auto; padding: 12px; background: var(--bgColor-muted, #f6f8fa); }
+
+.gg-review-comment-reaction { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.gg-review-comment-reaction code { overflow-wrap: anywhere; word-break: break-word; }
+.gg-review-comment-reaction pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 32rem; overflow: auto; }
+
+/* Repository creation approval, modeled on the GitHub new repository page. */
+.gg-repo-create-page { max-width: 816px; }
+.gg-repo-create { min-width: 0; overflow-wrap: anywhere; }
+.gg-repo-create-heading h1 { font-weight: 400; margin: 0 0 4px; }
+.gg-repo-create-divider { height: 0; margin: 24px 0; border: 0; border-bottom: 1px solid var(--borderColor-muted, var(--borderColor-default)); }
+.gg-repo-create-label { display: block; font-weight: 600; margin-bottom: 6px; }
+.gg-repo-create-name { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.gg-repo-create-owner .form-select { min-width: 160px; max-width: 280px; }
+.gg-repo-create-repo { flex: 1 1 240px; min-width: 0; }
+.gg-repo-create-repo .form-control { width: 100%; max-width: 360px; }
+.gg-repo-create-slash { font-size: 24px; line-height: 32px; color: var(--fgColor-muted); padding-bottom: 2px; }
+.gg-repo-create-availability { display: flex; align-items: center; gap: 4px; }
+.gg-svg-octicon { display: inline-block; vertical-align: text-bottom; flex-shrink: 0; fill: currentColor; }
+.gg-repo-create-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.gg-repo-create-fieldset[disabled] { opacity: 0.6; }
+.gg-repo-create-visibility { display: grid; gap: 16px; }
+.gg-repo-create-radio { display: grid; grid-template-columns: auto auto 1fr; align-items: start; gap: 8px 12px; }
+.gg-repo-create-radio input[type=radio] { margin-top: 8px; }
+.gg-repo-create-radio-icon { color: var(--fgColor-muted); padding-top: 2px; }
+.gg-repo-create-radio.is-selected .gg-repo-create-radio-icon { color: var(--fgColor-default); }
+.gg-repo-create .note { margin: 4px 0 0; font-size: 12px; color: var(--fgColor-muted); }
+.gg-repo-create .form-checkbox label { font-weight: 600; }
+.gg-repo-create-more > summary { cursor: pointer; }
+.gg-repo-create-summary { display: flex; align-items: center; color: var(--fgColor-muted); font-size: 14px; }
+.gg-repo-create-actions { margin-bottom: 24px; }
+.gg-repo-create-buttons { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.gg-repo-create-secondary { display: flex; flex-wrap: wrap; gap: 8px; }
+.gg-repo-create-buttons > .btn-primary { margin-left: auto; }
+.gg-unreviewed-table th, .gg-unreviewed-table td { padding: 4px 8px; vertical-align: top; }
+/* Keep the Draft badge beside the heading instead of pushed to the far edge. */
+.gg-page-heading .Subhead-heading:has(+ .gg-draft-state:not([hidden])) { flex: 0 1 auto; }
+.gg-draft-state { margin-right: auto; }
+
+/* One decision bar for every operation review. It stays at the bottom of the window while the
+   page scrolls, so the action and its name are always in view. */
+.gg-decision { position: sticky; bottom: 12px; z-index: 20; margin: 24px 0 12px; padding: 12px 16px; background: var(--bgColor-default); border: 1px solid var(--borderColor-default); border-radius: 6px; box-shadow: var(--shadow-floating-small, 0 6px 18px rgba(31, 35, 40, .18)); }
+.gg-decision-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.gg-decision-secondary, .gg-decision-primary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.gg-decision-primary { margin-left: auto; justify-content: flex-end; }
+.gg-decision .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.gg-inbox-object { overflow-wrap: anywhere; }
+.gg-reject-starters { display: flex; flex-wrap: wrap; gap: 6px; }
+/* The second in which Approve ignores clicks (ui/decision.js): it keeps its place and size. */
+.gg-decision .btn[aria-disabled=true], .gg-repo-create-actions .btn[aria-disabled=true] { opacity: .55; cursor: default; }
+/* Why a press in that second did nothing. Always there and empty otherwise, or a screen reader would not announce it. */
+.gg-approve-wait { position: fixed; z-index: 90; max-width: min(360px, calc(100vw - 16px)); padding: 8px 12px; background: var(--bgColor-default); color: var(--fgColor-default); border: 1px solid var(--borderColor-default); border-radius: 6px; box-shadow: var(--shadow-floating-small, 0 6px 18px rgba(31, 35, 40, .18)); font-size: 13px; pointer-events: none; }
+.gg-approve-wait:empty { padding: 0; border: 0; box-shadow: none; }
+.gg-decision:focus-visible, .gg-repo-create-actions:focus-visible, [data-outcome]:focus-visible { outline: 2px solid var(--focus-outlineColor, var(--fgColor-accent)); outline-offset: 2px; }
+/* "Skip to decision" exists only while the page has a decision bar. */
+body:not(:has(section[aria-label="Review decision"])) [data-skip-decision] { display: none; }
+.gg-decision-form { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--borderColor-muted); }
+.gg-decision > .flash { margin-bottom: 12px; }
+.gg-acting-account { color: var(--fgColor-muted); }
+.gg-page:has(> .gg-decision) { margin-bottom: 0; }
+
+/* Operation reviews: what changes, the item it changes, then the editors. */
+.gg-operation-sidebar:not(:has(.Box, .gg-sidebar-item)) { display: none; }
+.gg-target { padding: 12px 16px; }
+.gg-target-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 4px; }
+.gg-target-caption { font-size: 12px; font-weight: 600; color: var(--fgColor-muted); }
+.gg-target-title { font-size: 16px; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+.gg-target-body { margin-top: 8px; }
+.gg-target-body > summary { cursor: pointer; }
+.gg-form { margin-bottom: 16px; }
+.gg-form .gg-operation-field-label { font-size: 14px; }
+.gg-field-diff .gg-text-diff { margin-bottom: 8px; }
+.gg-field-diff:empty { display: none; }
+.gg-meta-sections { margin-bottom: 16px; }
+.gg-meta-values { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.gg-meta-value { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.gg-meta-value .IssueLabel { margin: 0; }
+.gg-meta-value.is-removed > :not(.gg-meta-mark) { text-decoration: line-through; opacity: .6; }
+.gg-meta-mark { font-size: 11px; font-weight: 600; line-height: 16px; padding: 0 6px; border-radius: 2em; }
+.gg-meta-mark.is-added { color: var(--fgColor-success); background: var(--bgColor-success-muted); }
+.gg-meta-mark.is-removed { color: var(--fgColor-danger); background: var(--bgColor-danger-muted); }
+[data-meta-section="assignees"] .gg-meta-value, [data-meta-section="reviewers"] .gg-meta-value, [data-meta-section="milestone"] .gg-meta-value { flex: 1 1 100%; }
+
+/* Current and proposed values side by side (labels, milestones). */
+.gg-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 12px; }
+.gg-compare-card { padding: 12px; border: 1px solid var(--borderColor-muted); border-radius: 6px; overflow-wrap: anywhere; }
+.gg-compare-card:last-child:not(.flash) { background: var(--bgColor-success-muted); border-color: var(--borderColor-success-muted); }
+@media (max-width: 767px) { .gg-compare { grid-template-columns: minmax(0, 1fr); } }
+.gg-check { display: flex; align-items: flex-start; gap: 8px; font-weight: 600; }
+.gg-check input { margin-top: 3px; }
+
+/* Plain tables inside operation panels: left-aligned, with room between columns. */
+.gg-main .Box-body table:not(.gg-diff):not(.gg-review-table) :is(th, td) { text-align: left; vertical-align: top; padding: 4px 16px 4px 0; overflow-wrap: anywhere; }
+
+/* ---------------------------------------------------------------------------------------------
+   gh-gate application chrome. This is gh-gate's own interface, styled like the native macOS app:
+   a translucent top bar, the seal mark, system font and generous radius. GitHub's look (Primer)
+   is kept only inside #app on request pages, framed as "what GitHub will show". */
+.gg-visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.gg-appbar { position: sticky; top: 0; z-index: 50; font-family: var(--gg-font); background: var(--gg-bar); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--gg-bar-border); }
+.gg-appbar-inner { display: flex; align-items: center; gap: 16px; min-height: var(--gg-appbar-height); max-width: 1344px; margin: 0 auto; padding: 0 16px; }
+.gg-brand { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; padding: 4px 8px 4px 4px; border-radius: var(--gg-radius-small); color: var(--fgColor-default); font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
+.gg-brand:hover { text-decoration: none; background: var(--bgColor-neutral-muted); }
+.gg-seal { display: inline-block; width: 26px; height: 26px; background: var(--gg-accent); -webkit-mask: url(/ui/seal.svg) center / contain no-repeat; mask: url(/ui/seal.svg) center / contain no-repeat; }
+.gg-primary-nav { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.gg-nav-link { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; color: var(--fgColor-muted); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.gg-nav-link:hover { text-decoration: none; color: var(--fgColor-default); background: var(--bgColor-neutral-muted); }
+.gg-nav-link[aria-current=page] { color: var(--fgColor-default); background: var(--gg-accent-soft); font-weight: 600; }
+.gg-nav-count { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--gg-accent-strong); color: var(--gg-on-accent); font-size: 12px; font-weight: 600; line-height: 18px; text-align: center; }
+.gg-appbar-end { margin-left: auto; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.gg-header-status { min-width: 0; font-size: 12px; }
+.gg-appearance-select { appearance: none; height: 28px; width: 148px; padding: 0 26px 0 30px; border: 1px solid var(--gg-bar-border); border-radius: 999px; color: var(--fgColor-default); font: 500 12px var(--gg-font); cursor: pointer;
+  background: var(--gg-surface); }
+/* The mode icon is a pseudo-element so the icon filter can recolour it for dark mode. */
+.gg-appearance::before { content: ''; position: absolute; left: 9px; top: 7px; width: 14px; height: 14px; z-index: 1; pointer-events: none;
+  background: url(/vendor/octicons/device-desktop-16.svg) center / 14px 14px no-repeat; filter: var(--gg-icon-filter); }
+:root[data-color-mode=light] .gg-appearance::before { background-image: url(/vendor/octicons/sun-16.svg); }
+:root[data-color-mode=dark] .gg-appearance::before { background-image: url(/vendor/octicons/moon-16.svg); }
+.gg-appearance { position: relative; flex-shrink: 0; }
+.gg-appearance::after { content: ''; position: absolute; right: 10px; top: 11px; width: 6px; height: 6px; border-right: 1.5px solid var(--fgColor-muted); border-bottom: 1.5px solid var(--fgColor-muted); transform: rotate(45deg); pointer-events: none; }
+:root[data-color-mode=dark] .gg-appearance-select { color-scheme: dark; }
+.gg-account { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 2px 10px 2px 4px; border: 1px solid var(--gg-bar-border); border-radius: 999px; background: var(--gg-surface); font-size: 12px; }
+.gg-account-label { color: var(--fgColor-muted); white-space: nowrap; padding-left: 6px; }
+.gg-account-login { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
+.gg-account .avatar { width: 22px; height: 22px; border-radius: 50%; }
+.gg-appbar a:focus-visible, .gg-appbar select:focus-visible, .gg-context :is(a, button):focus-visible, .gg-chrome :is(a, button, input, select, summary):focus-visible {
+  outline: 2px solid var(--gg-accent-strong); outline-offset: 2px; box-shadow: none; }
+.gg-skip { font-family: var(--gg-font); border-color: var(--gg-accent-strong); border-radius: var(--gg-radius-small); }
+
+/* Request context row: where this request sits in the queue. Not a GitHub tab bar. */
+.gg-context { font-family: var(--gg-font); max-width: 1344px; margin: 0 auto; padding: 12px 16px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; }
+.gg-context-back { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border-radius: 999px; color: var(--fgColor-default); font-weight: 500; }
+.gg-context-back:hover { text-decoration: none; background: var(--bgColor-neutral-muted); }
+.gg-context-what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; flex: 1 1 260px; }
+.gg-context-operation { font-weight: 600; overflow-wrap: anywhere; }
+.gg-context-repo { color: var(--fgColor-muted); overflow-wrap: anywhere; }
+.gg-context-position { color: var(--fgColor-muted); white-space: nowrap; }
+.gg-context-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gg-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 1px solid var(--borderColor-default); border-radius: 999px; background: var(--gg-surface); color: var(--fgColor-default); font: 500 12px var(--gg-font); cursor: pointer; white-space: nowrap; }
+a.gg-pill:hover, button.gg-pill:hover:not(:disabled) { text-decoration: none; background: var(--bgColor-neutral-muted); }
+.gg-pill[aria-disabled=true], .gg-pill:disabled { opacity: .45; cursor: default; }
+.gg-pill.is-primary { background: var(--gg-accent-strong); border-color: transparent; color: var(--gg-on-accent); font-weight: 600; }
+a.gg-pill.is-primary:hover { background: var(--gg-accent-hover); color: var(--gg-on-accent); }
+.gg-context-done { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-radius: var(--gg-radius); background: var(--gg-accent-soft); }
+.gg-copy-id { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 0; border-radius: 999px; background: transparent; color: var(--fgColor-muted); font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; cursor: pointer; }
+.gg-copy-id:hover { background: var(--bgColor-neutral-muted); color: var(--fgColor-default); }
+
+/* The cloned GitHub view on request pages: one framed card, labelled as GitHub's appearance. */
+#app.gg-github-view { max-width: 1312px; margin: 12px auto 48px; background: var(--gg-surface); border: 1px solid var(--borderColor-muted); border-radius: var(--gg-radius); box-shadow: 0 1px 2px rgba(31, 35, 40, .04); }
+#app.gg-github-view > .gg-page { margin-top: 20px; margin-bottom: 24px; }
+#app.gg-github-view .gg-file-header { top: var(--gg-appbar-height); }
+#app.gg-github-view .gg-decision { bottom: 12px; }
+
+/* gh-gate pages: Requests, History, Settings. */
+.gg-chrome { font-family: var(--gg-font); max-width: 1120px; margin: 28px auto 64px; padding: 0 24px; }
+.gg-chrome-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; margin-bottom: 16px; }
+.gg-chrome-title { font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+.gg-chrome-sub { margin: 4px 0 0; color: var(--fgColor-muted); font-size: 14px; }
+.gg-card { background: var(--gg-surface); border: 1px solid var(--borderColor-muted); border-radius: var(--gg-radius); overflow: hidden; }
+.gg-card + .gg-card { margin-top: 16px; }
+.gg-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; border-bottom: 1px solid var(--borderColor-muted); font-size: 13px; }
+.gg-card-body { padding: 16px; }
+.gg-card .Box-row { border-top-color: var(--borderColor-muted); }
+.gg-card .Box-row:first-of-type { border-top: 0; }
+.gg-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.gg-search { position: relative; flex: 1 1 320px; min-width: 0; }
+.gg-search input { width: 100%; height: 34px; padding: 0 12px 0 34px; border: 1px solid var(--borderColor-default); border-radius: 999px; background: var(--gg-surface); color: var(--fgColor-default); font: 14px var(--gg-font); }
+.gg-search input:focus { outline: 2px solid var(--gg-accent-strong); outline-offset: 0; border-color: transparent; }
+.gg-search::before { content: ''; position: absolute; left: 12px; top: 9px; width: 16px; height: 16px; background: url(/vendor/octicons/search-16.svg) center / 14px no-repeat; filter: var(--gg-muted-icon-filter); pointer-events: none; }
+.gg-menu { position: relative; }
+.gg-menu > summary { list-style: none; }
+.gg-menu > summary::-webkit-details-marker { display: none; }
+.gg-menu-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; width: min(92vw, 380px); max-height: min(70vh, 560px); overflow: auto; padding: 14px; background: var(--gg-surface); border: 1px solid var(--borderColor-default); border-radius: var(--gg-radius); box-shadow: var(--shadow-floating-medium, 0 8px 24px rgba(31, 35, 40, .2)); }
+.gg-menu-panel .gg-field { display: grid; gap: 4px; margin-bottom: 10px; font-size: 12px; font-weight: 600; color: var(--fgColor-muted); }
+.gg-menu-panel select, .gg-menu-panel input[type=text] { width: 100%; max-width: 100%; }
+.gg-menu-panel hr { margin: 12px 0; border: 0; border-top: 1px solid var(--borderColor-muted); }
+.gg-active-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 12px; font-size: 12px; color: var(--fgColor-muted); align-items: center; }
+.gg-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 10px; border-radius: 999px; background: var(--bgColor-neutral-muted); color: var(--fgColor-default); overflow-wrap: anywhere; }
+.gg-empty { padding: 48px 24px; text-align: center; }
+.gg-empty-mark { display: inline-block; width: 44px; height: 44px; margin-bottom: 8px; background: var(--gg-accent); opacity: .9; -webkit-mask: url(/ui/seal.svg) center / contain no-repeat; mask: url(/ui/seal.svg) center / contain no-repeat; }
+.gg-empty h2 { font-size: 18px; margin: 0 0 4px; }
+.gg-empty p { margin: 0 auto; max-width: 460px; color: var(--fgColor-muted); }
+.gg-day-heading { padding: 8px 16px; background: var(--bgColor-muted); border-top: 1px solid var(--borderColor-muted); border-bottom: 1px solid var(--borderColor-muted); font-size: 12px; font-weight: 600; color: var(--fgColor-muted); }
+.gg-day-heading:first-child { border-top: 0; }
+.gg-load-more { display: flex; justify-content: center; padding: 14px; border-top: 1px solid var(--borderColor-muted); }
+.gg-retention { font-size: 13px; color: var(--fgColor-muted); }
+.gg-settings-section h2 { font-size: 16px; margin: 0 0 4px; }
+.gg-settings-section p { color: var(--fgColor-muted); margin: 0 0 12px; }
+.gg-choice-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; padding: 0; border: 0; }
+.gg-choice { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--borderColor-default); border-radius: 999px; font-size: 13px; cursor: pointer; }
+.gg-choice:has(input:checked) { border-color: var(--gg-accent); background: var(--gg-accent-soft); font-weight: 600; }
+.gg-choice:has(input:focus-visible) { outline: 2px solid var(--gg-accent-strong); outline-offset: 2px; }
+.gg-confirm { margin: 12px 0; padding: 12px 14px; border-radius: var(--gg-radius-small); border: 1px solid var(--borderColor-attention-muted, #d4a72c66); background: var(--bgColor-attention-muted, #fff8c5); }
+.gg-read-setting { display: flex; gap: 16px; justify-content: space-between; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--borderColor-muted, #d8dee4); }
+.gg-read-setting .btn { flex: none; }
+.gg-inbox-row-time { white-space: nowrap; }
+
+@media (max-width: 1011px) {
+  .gg-appbar-inner { gap: 10px; }
+  .gg-nav-link { padding: 6px 8px; }
+  .gg-appearance-select { width: 40px; padding: 0; color: transparent; }
+  .gg-appearance::before { left: 13px; }
+  .gg-appearance-select option { color: var(--fgColor-default); }
+  .gg-appearance::after { display: none; }
+}
+@media (max-width: 767px) {
+  .gg-appbar { position: static; }
+  .gg-appbar-inner { flex-wrap: wrap; padding: 8px 12px; }
+  .gg-primary-nav { order: 3; flex-basis: 100%; overflow-x: auto; }
+  .gg-chrome { padding: 0 16px; margin-top: 20px; }
+  #app.gg-github-view { margin: 8px 8px 32px; }
+  #app.gg-github-view .gg-file-header { top: 0; }
+  .gg-context { padding: 10px 12px 0; }
+}
+.gg-chrome input[type=radio], .gg-chrome input[type=checkbox] { accent-color: var(--gg-accent-strong); }
+
+/* Shared request page parts (ui/screen.js). Every colour has a light and a dark value. */
+:root { --gg-tint-add: #dafbe1; --gg-tint-add-edge: #1a7f37; --gg-tint-remove: #ffebe9; --gg-tint-remove-edge: #cf222e;
+  --gg-danger-fill: #cf222e; --gg-danger-fill-hover: #a40e26; --gg-on-danger: #ffffff;
+  --gg-waiting: #9a6700; --gg-on-waiting: #ffffff; --gg-reason: #9a6700; }
+:root[data-color-mode=dark] { --gg-tint-add: rgba(46, 160, 67, .22); --gg-tint-add-edge: #3fb950; --gg-tint-remove: rgba(248, 81, 73, .22); --gg-tint-remove-edge: #f85149;
+  --gg-danger-fill: #da3633; --gg-danger-fill-hover: #b62324; --gg-on-danger: #ffffff;
+  --gg-waiting: #9e6a03; --gg-on-waiting: #ffffff; --gg-reason: #d29922; }
+@media (prefers-color-scheme: dark) {
+  :root[data-color-mode=auto] { --gg-tint-add: rgba(46, 160, 67, .22); --gg-tint-add-edge: #3fb950; --gg-tint-remove: rgba(248, 81, 73, .22); --gg-tint-remove-edge: #f85149;
+    --gg-danger-fill: #da3633; --gg-danger-fill-hover: #b62324; --gg-on-danger: #ffffff;
+    --gg-waiting: #9e6a03; --gg-on-waiting: #ffffff; --gg-reason: #d29922; }
+}
+/* "Awaiting approval": amber with a clock, never the open-pull-request green. */
+.State--waiting { background: var(--gg-waiting); color: var(--gg-on-waiting); }
+.gg-status-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.gg-status-line .State { margin-right: 4px; }
+/* Rule 1: repository · object · acting account, one line under the title. */
+.gg-identity-host { flex: 1 100%; }
+.gg-identity { margin: 6px 0 0; font-size: 14px; line-height: 21px; color: var(--fgColor-muted); overflow-wrap: anywhere; }
+.gg-identity-repo, .gg-identity-object { color: var(--fgColor-default); font-weight: 600; }
+.gg-identity strong { color: var(--fgColor-default); }
+.gg-identity-sep { color: var(--fgColor-muted); }
+.gg-page-heading-compact .Subhead-description { color: var(--fgColor-muted); }
+/* Rule 3: the consequence notice. Red for dangerous requests (flash-error), neutral for read-only ones. */
+.gg-consequence { display: flex; align-items: flex-start; }
+.gg-consequence .octicon { margin-top: 2px; }
+.gg-consequence-neutral { background: var(--bgColor-muted); border-color: var(--borderColor-default); }
+/* Rule 2: changes table rows. The tone tints the after cell and marks its edge, so it is not colour alone. */
+.gg-review-table .gg-change-add .gg-after, .gg-review-table .gg-change-edit .gg-after { background: var(--gg-tint-add); box-shadow: inset 3px 0 0 var(--gg-tint-add-edge); }
+.gg-review-table .gg-change-remove .gg-after { background: var(--gg-tint-remove); box-shadow: inset 3px 0 0 var(--gg-tint-remove-edge); }
+[data-color-mode] .gg-review-table .gg-change-remove .gg-after { background: var(--gg-tint-remove); }
+[data-color-mode] .gg-review-table .gg-change-add .gg-after, [data-color-mode] .gg-review-table .gg-change-edit .gg-after { background: var(--gg-tint-add); }
+/* Filled red Approve for hard-to-undo and irreversible requests. Reject stays a plain button. */
+.btn.gg-btn-danger-filled { color: var(--gg-on-danger); background: var(--gg-danger-fill); border-color: rgba(31, 35, 40, .15); }
+.btn.gg-btn-danger-filled:hover:not(:disabled) { background: var(--gg-danger-fill-hover); color: var(--gg-on-danger); }
+.btn.gg-btn-danger-filled:disabled { opacity: .55; color: var(--gg-on-danger); background: var(--gg-danger-fill); }
+/* Rule 4: why Approve is disabled, in visible text beside it. */
+.gg-approve-reason { color: var(--gg-reason); max-width: 36em; text-align: right; }
+.gg-decision-help { text-align: right; }
+.gg-sha { font-size: 12px; }
+@media (max-width: 767px) {
+  .gg-approve-reason { text-align: left; }
+  /* A phone shows what is decided, not the keyboard help, the request id or the explanation of the buttons. */
+  .gg-decision-help, [data-review-action=help], .gg-context [data-review-action=copy-id] { display: none; }
+  /* Reject, Refresh and Cancel share one row; their hidden words stay in the accessible name. */
+  .gg-decision .gg-label-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .gg-decision-secondary { flex-wrap: nowrap; width: 100%; }
+  .gg-decision-secondary > .btn { flex: 1 1 0; padding-inline: 8px; }
+  .gg-decision-primary { width: 100%; }
+  .gg-decision { padding: 8px 12px; }
+  .gg-decision-row { gap: 8px; }
+  .gg-decision-primary > .btn, .gg-decision-primary > .BtnGroup { flex: 1 1 100%; }
+  .gg-decision-primary > .BtnGroup { display: flex; }
+  .gg-decision-primary > .BtnGroup > .btn { flex: 1 1 auto; }
+}
+.gg-feedback > summary { cursor: pointer; }
+/* Review screens (ui/review-render.js): comment and review bodies in the normal font, rendered Markdown when safe. */
+.gg-review-body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }
+.gg-review-body .markdown-body { white-space: normal; font-size: 14px; }
+.gg-review-body .markdown-body > :last-child { margin-bottom: 0; }
+.gg-review-source > summary { cursor: pointer; }
+.gg-review-source-text { white-space: pre-wrap; margin-top: 4px; padding: 8px; background: var(--bgColor-muted); border-radius: 6px; }
+.gg-review-diff { border: 1px solid var(--borderColor-default); border-radius: 6px; margin-bottom: 8px; }
+.gg-review-facts { margin: 0 0 8px; color: var(--fgColor-muted); font-size: 12px; }
+.gg-review-facts strong { color: var(--fgColor-default); }
+
+/* Accessibility (WCAG 2.2 AA). */
+/* Form controls and pills: a 3:1 boundary against the surface (the default border is 1.4:1). */
+.gg-chrome .form-control, .gg-chrome .form-select, .gg-search input, .gg-pill, .gg-choice, .gg-appearance-select, .gg-account,
+.gg-main .form-control, .gg-main .form-select, .gg-decision .form-control, #app .form-control { border-color: var(--borderColor-emphasis); }
+/* Diff line numbers on the green and red number tints use the default text colour (muted is 3.8:1 in dark mode). */
+.gg-diff tr.is-add td.gg-num, .gg-diff tr.is-del td.gg-num, .gg-diff--split td.gg-num.is-add, .gg-diff--split td.gg-num.is-del { color: var(--fgColor-default); }
+/* Added and removed lines are named for screen readers, not only marked with + and - and a tint.
+   Browsers without alternative text for generated content keep the plain marker. */
+.gg-diff td.gg-code[data-marker="+"]::before { content: "+" / "Added: "; }
+.gg-diff td.gg-code[data-marker="-"]::before { content: "-" / "Removed: "; }
+/* Removal rows of the changes table: a minus icon besides the red tint. */
+.gg-tone-icon { float: left; margin: 2px 6px 0 0; }
+/* Diff column headers: for screen readers only. Every cell is out of flow, so the row takes no height. */
+.gg-diff tr.gg-diff-head th { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+/* History day headings are h2 elements styled as the small group label. */
+.gg-day-heading h2 { margin: 0; font: inherit; color: inherit; }
+/* Visible focus for tab stops that are not controls: the reason beside a disabled Approve and scrollable diffs. */
+[data-approve-reason]:focus-visible, .gg-diff-wrap:focus-visible, .gg-table-scroll:focus-visible { outline: 2px solid var(--focus-outlineColor, var(--fgColor-accent)); outline-offset: 2px; border-radius: 2px; }
+/* Keep focused controls clear of the sticky top bar and the sticky decision bar. */
+html { scroll-padding-top: calc(var(--gg-appbar-height) + 8px); }
+html:has(.gg-decision) { scroll-padding-bottom: 160px; }
+/* Settings rule editor: what will run and its Save stay at the bottom of the screen while the groups scroll. */
+.gg-rule-save { position: sticky; bottom: 0; z-index: 10; margin: 12px -16px -16px; padding: 12px 16px; background: var(--bgColor-default); border-top: 1px solid var(--borderColor-default); border-radius: 0 0 6px 6px; }
+.gg-rule-save .gg-approve-reason { text-align: left; }
+html:has(.gg-rule-save) { scroll-padding-bottom: 130px; }
+.gg-op-summary { cursor: pointer; border-radius: 6px; padding-top: 10px; padding-bottom: 10px; }
+/* Rule change request: current rules and request beside the reason and the resulting rules, tightly set. */
+.gg-rules-columns > div { min-width: 0; }
+@media (min-width: 1012px) { .gg-rules-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; align-items: start; } }
+.gg-rules-columns .Box-header { padding-top: 8px; padding-bottom: 8px; }
+.gg-rules-columns .Box-body { padding: 10px 12px; }
+.gg-rules-columns .gg-rule-list > li { padding: 3px 0; }
+.gg-rules-columns .gg-review-table th, .gg-rules-columns .gg-review-table td { padding: 6px 8px; }
+.gg-rules-columns .gg-review-table.gg-rule-changes th:first-child { width: 64px; }
+.gg-rules-columns .gg-rule-changes .gg-rule-effect { width: 112px; }
+details[open] > .gg-op-summary { border-radius: 6px 6px 0 0; }
+details:not([open]) > .gg-op-summary { border-bottom-width: 0; }
+/* On short viewports (200 percent zoom, landscape phones) the decision bar scrolls with the page instead of covering it. */
+@media (max-height: 640px) {
+  .gg-decision, #app.gg-github-view .gg-decision, .gg-rule-save { position: static; }
+  html:has(.gg-decision), html:has(.gg-rule-save) { scroll-padding-bottom: 0; }
+  .gg-appbar { position: static; }
+  html { scroll-padding-top: 0; }
+}
+/* The translucent top bar becomes opaque when the system asks for less transparency or more contrast. */
+@media (prefers-reduced-transparency: reduce) {
+  .gg-appbar { background: var(--gg-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  .gg-appbar { background: var(--gg-surface); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: var(--fgColor-default); }
+  .gg-nav-link, .gg-context-repo, .gg-context-position, .gg-chrome-sub, .gg-account-label, .gg-identity, .gg-retention, .gg-day-heading { color: var(--fgColor-default); }
+  .gg-pill, .gg-account, .gg-appearance-select, .gg-search input, .gg-card, .gg-decision { border-color: var(--fgColor-default); }
+  .gg-nav-link[aria-current] { outline: 1px solid var(--fgColor-default); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
+/* Windows high contrast: tints disappear, so removal and addition rows keep a visible edge. */
+@media (forced-colors: active) {
+  .gg-review-table .gg-change-remove .gg-after, .gg-review-table .gg-change-add .gg-after, .gg-review-table .gg-change-edit .gg-after { border-left: 3px solid CanvasText; }
+  .gg-diff tr.is-add td.gg-code, .gg-diff tr.is-del td.gg-code, .gg-diff td.gg-code.is-add, .gg-diff td.gg-code.is-del { border-left: 2px solid CanvasText; }
+}
+
+.gg-cell-wrap { vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Agent and GitHub text, rendered or plain, is framed so it cannot pass for gh-gate's own text. */
+.gg-quoted, .gg-review-body { border-left: 3px solid var(--borderColor-default); background: var(--bgColor-muted); border-radius: 0 6px 6px 0; padding: 8px 12px; }
+.gg-quoted { display: flow-root; white-space: normal; overflow-wrap: anywhere; }
+.gg-quoted > :last-child { margin-bottom: 0; }
+/* Nested sub, sup and small would shrink text until it cannot be read. */
+.gg-quoted :is(sub, sup, small) :is(sub, sup, small) { font-size: 100%; }
+.gg-review-body .gg-quoted { border-left: 0; background: none; padding: 0; }
+
+/* The lines a comment is on stand out across the whole row, over the added and removed tints. */
+.gg-diff tr.gg-inline-selected td { background: var(--bgColor-attention-muted) !important; }
+
+/* One line per reason beside a disabled Approve. */
+.gg-approve-reason > span { display: block; }
+/* Words in the changes table are not code; read-only inputs do not look editable. */
+.gg-changes-table .gg-pre { font-family: var(--fontStack-sansSerif, inherit); font-size: 13px; }
+input.form-control[readonly], textarea.form-control[readonly] { background: var(--bgColor-muted); color: var(--fgColor-muted); }
+
+/* Automatic approval rules: push rules as sentences, their editor, the choice beside a push
+   approval and the rule change request page. Colours follow Primer's tokens in both modes. */
+.gg-rule-list { margin: 0; padding: 0; list-style: none; }
+.gg-rule-list > li { padding: 6px 0; overflow-wrap: anywhere; }
+.gg-rule-list > li + li { border-top: 1px solid var(--borderColor-muted); }
+.gg-rule-edit-list { margin-bottom: 8px; }
+.gg-rule-edit-list > li { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.gg-rule-text { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.gg-rule-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.gg-rule-fields { border: 0; padding: 0; margin: 0 0 12px; min-width: 0; }
+.gg-rule-sub { border: 0; border-left: 3px solid var(--borderColor-default); padding: 0 0 0 12px; margin: 0; min-width: 0; }
+.gg-rule-choice { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; font-weight: 400; }
+.gg-rule-editor textarea { resize: vertical; }
+.gg-rule-editor .gg-approve-reason { text-align: left; }
+/* Part of the decision bar: one line until a choice is made. */
+.gg-push-approval { margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid var(--borderColor-muted); overflow-wrap: anywhere; }
+.gg-push-approval [data-existing-rules] > div { max-height: 30vh; overflow: auto; }
+/* A chosen rule makes the bar taller: focused controls must still scroll clear of it. */
+@media (min-height: 641px) { html:has(.gg-push-options:not([hidden])) { scroll-padding-bottom: 420px; } }
+.gg-push-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.gg-push-scope select { max-width: 100%; }
+.gg-push-options { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-bottom: 8px; }
+.gg-push-options[hidden] { display: none; }
+.gg-push-options .gg-rule-choice { margin-bottom: 0; }
+.gg-rules-link { white-space: normal; height: auto; min-height: 28px; overflow-wrap: anywhere; }
+.gg-rule-changes .gg-rule-include { width: 72px; }
+.gg-rule-changes .gg-rule-effect { width: 128px; }
+.gg-review-table.gg-rule-changes th:first-child { width: 72px; }
+.gg-review-table.gg-rule-changes:not(:has(input)) th:first-child { width: auto; }
+.gg-rule-changes tr.gg-change-remove td { background: var(--gg-tint-remove); }
+.gg-rule-changes tr.gg-change-add td { background: var(--gg-tint-add); }
+.gg-rule-changes tr.gg-change-remove td:first-child { box-shadow: inset 3px 0 0 var(--gg-tint-remove-edge); }
+.gg-rule-changes tr.gg-change-add td:first-child { box-shadow: inset 3px 0 0 var(--gg-tint-add-edge); }
+.gg-agent-text { border-left: 3px solid var(--borderColor-default); background: var(--bgColor-muted); border-radius: 0 6px 6px 0; padding: 8px 12px; }
+@media (max-width: 767px) {
+  .gg-review-table.gg-rule-changes td, .gg-review-table.gg-rule-changes th:first-child { width: 100%; }
+}
+@media (forced-colors: active) {
+  .gg-rule-changes tr.gg-change td:first-child { border-left: 3px solid CanvasText; }
+}

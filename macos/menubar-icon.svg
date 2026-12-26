@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18">
+<defs><mask id="m"><rect width="18" height="18" fill="#fff"/><path d="M10.182 9.629l0.666 0.666 1.258 -1.406" fill="none" stroke="#000" stroke-width="0.629" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<g mask="url(#m)"><path d="M9.00 1.60Q11.30 0.40 12.70 2.59Q15.29 2.71 15.41 5.30Q17.60 6.70 16.40 9.00Q17.60 11.30 15.41 12.70Q15.29 15.29 12.70 15.41Q11.30 17.60 9.00 16.40Q6.70 17.60 5.30 15.41Q2.71 15.29 2.59 12.70Q0.40 11.30 1.60 9.00Q0.40 6.70 2.59 5.30Q2.71 2.71 5.30 2.59Q6.70 0.40 9.00 1.60Z" fill="none" stroke="#000" stroke-width="1.3" stroke-linejoin="round"/>
+<g fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round"><path d="M7.0 5.3V12.7"/><path d="M7.0 6.78A2.775 2.775 0 0 0 9.775 9.555H11.07"/></g>
+<circle cx="7.0" cy="5.3" r="1.11"/><circle cx="7.0" cy="12.7" r="1.11"/><circle cx="11.07" cy="9.555" r="2.035"/></g>
+</svg>

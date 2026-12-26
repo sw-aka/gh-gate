@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-color-mode="auto" data-light-theme="light" data-dark-theme="dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>gh-gate</title>
+    <script type="module" src="/ui/appearance.js" blocking="render"></script>
+    <link rel="icon" href="/ui/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/vendor/primer.css">
+    <link rel="stylesheet" href="/ui/app.css">
+    <script type="module" src="/ui/app.js"></script>
+  </head>
+  <body>
+    <a class="gg-skip" href="#app">Skip to content</a>
+    <a class="gg-skip" href="#app" data-skip-decision>Skip to decision</a>
+    <header class="gg-appbar" id="site-header">
+      <div class="gg-appbar-inner">
+        <a class="gg-brand" href="#/" id="home-link" aria-label="gh-gate: waiting requests">
+          <span class="gg-seal" aria-hidden="true"></span>
+          <span class="gg-brand-name">gh-gate</span>
+        </a>
+        <nav class="gg-primary-nav" id="primary-navigation" aria-label="gh-gate">
+          <a class="gg-nav-link" href="#/" data-nav="requests">Requests <span class="gg-nav-count" id="nav-waiting-count" hidden></span></a>
+          <a class="gg-nav-link" href="#/history" data-nav="history">History</a>
+          <a class="gg-nav-link" href="#/settings/automatic-approvals" data-nav="automatic-approvals">Automatic approvals</a>
+          <a class="gg-nav-link" href="#/settings" data-nav="settings">Settings</a>
+        </nav>
+        <div class="gg-appbar-end">
+          <span class="gg-header-status" id="header-status" role="status"></span>
+          <div class="gg-appearance">
+            <label class="gg-visually-hidden" for="appearance">Appearance</label>
+            <select class="gg-appearance-select" id="appearance" data-appearance-control title="Appearance">
+              <option value="system">System default</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </div>
+          <div class="gg-account" id="header-account" role="group" aria-labelledby="header-account-label header-login" title="The GitHub account that approved requests act as" hidden>
+            <span class="gg-account-label" id="header-account-label">Acts as</span>
+            <span id="header-avatar"></span>
+            <span class="gg-account-login" id="header-login"></span>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main id="app" tabindex="-1">
+      <div class="container-lg px-3 py-6 color-fg-muted">Loading...</div>
+    </main>
+    <!-- Announcements for screen readers: page loaded, decisions, saves and the waiting count (ui/app.js announce). -->
+    <div class="gg-visually-hidden" id="gg-announce" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div class="gg-visually-hidden" id="gg-announce-count" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div class="gg-visually-hidden" id="gg-announce-alert" role="alert" aria-live="assertive" aria-atomic="true"></div>
+  </body>
+</html>

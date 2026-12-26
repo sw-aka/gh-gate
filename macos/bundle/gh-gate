@@ -1,0 +1,9 @@
+#!/bin/sh
+# gh-gate CLI inside gh-gate.app: runs with the Node.js that ships in the app.
+here=$(/bin/realpath "$0") && here=${here%/*}
+node=$here/../../../Helpers/node
+# Options meant for other Node.js programs could stop this one from starting.
+unset NODE_OPTIONS
+# The agent guardrail runs before every agent command, so it starts without the rest of the CLI.
+if [ "$1" = guard ]; then shift; exec "$node" --disable-warning=ExperimentalWarning -- "$here/../src/guard/main.ts" "$@"; fi
+exec "$node" --disable-warning=ExperimentalWarning -- "$here/../src/cli/main.ts" "$@"

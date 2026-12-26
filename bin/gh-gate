@@ -1,0 +1,8 @@
+#!/bin/sh
+# gh-gate CLI launcher (Node 24 runs the TypeScript source directly).
+here=$(cd "$(dirname "$(realpath "$0")")" && pwd)
+# Options meant for other Node.js programs could stop this one from starting.
+unset NODE_OPTIONS
+# The agent guardrail runs before every agent command, so it starts without the rest of the CLI.
+if [ "$1" = guard ]; then shift; exec node --disable-warning=ExperimentalWarning -- "$here/../src/guard/main.ts" "$@"; fi
+exec node --disable-warning=ExperimentalWarning -- "$here/../src/cli/main.ts" "$@"

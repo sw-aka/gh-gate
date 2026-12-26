@@ -1,0 +1,4 @@
+# SHA-1 fingerprints of the certificates that sign gh-gate releases, one per line, 40 capital
+# hexadecimal digits. The app installs an update only when one of these certificates signed it.
+# To change certificates, first publish a release, signed with the old one, that lists both.
+A88DF5F622C20C40E6934316A89607EBEA995644

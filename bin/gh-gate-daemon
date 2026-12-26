@@ -1,0 +1,3 @@
+#!/bin/sh
+here=$(cd "$(dirname "$(realpath "$0")")" && pwd)
+exec node --disable-warning=ExperimentalWarning "$here/../src/daemon/main.ts" "$@"
